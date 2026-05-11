@@ -121,13 +121,62 @@ public class ConsoleApp
 
         throw new InvalidOperationException("An input option is not handled.");
     }
+    async Task<ConsoleState> PatronSearchResults()
+    {
+        CommonActions options = CommonActions.Select | CommonActions.SearchPatrons | CommonActions.Quit | CommonActions.SearchBooks;
+        CommonActions action = ReadInputOptions(options, out int selectedPatronNumber);
 
+        if (action == CommonActions.Select)
+        {
+            if (selectedPatronNumber >= 1 && selectedPatronNumber <= matchingPatrons.Count)
+            {
+                var selectedPatron = matchingPatrons.ElementAt(selectedPatronNumber - 1);
+                selectedPatronDetails = await _patronRepository.GetPatron(selectedPatron.Id)!;
+                return ConsoleState.PatronDetails;
+            }
+            else
+            {
+                Console.WriteLine("Invalid patron number. Please try again.");
+                return ConsoleState.PatronSearchResults;
+            }
+        }
+        else if (action == CommonActions.Quit)
+        {
+            return ConsoleState.Quit;
+        }
+        else if (action == CommonActions.SearchPatrons)
+        {
+            return ConsoleState.PatronSearch;
+        }
+        else if (action == CommonActions.SearchBooks)
+        {
+            await SearchBooks();
+            return ConsoleState.PatronSearchResults;
+        }
+
+        throw new InvalidOperationException("An input option is not handled.");
+    }
+
+    async Task SearchBooks()
+    {
+        string? bookQuery = null;
+        while (string.IsNullOrWhiteSpace(bookQuery))
+        {
+            Console.Write("Enter a string to search for books by title or author: ");
+            bookQuery = Console.ReadLine();
+        }
+
+        // Placeholder behaviour: actual book search implementation depends on available services/repositories.
+        // For now, just acknowledge the request.
+        Console.WriteLine($"Searching for books matching: \"{bookQuery}\"");
+        await Task.CompletedTask;
+    }
     static CommonActions ReadInputOptions(CommonActions options, out int optionNumber)
     {
         CommonActions action;
         optionNumber = 0;
         do
-        {
+        {            
             Console.WriteLine();
             WriteInputOptions(options);
             string? userInput = Console.ReadLine();
@@ -136,6 +185,7 @@ public class ConsoleApp
             {
                 "q" when options.HasFlag(CommonActions.Quit) => CommonActions.Quit,
                 "s" when options.HasFlag(CommonActions.SearchPatrons) => CommonActions.SearchPatrons,
+                "b" when options.HasFlag(CommonActions.SearchBooks) => CommonActions.SearchBooks,
                 "m" when options.HasFlag(CommonActions.RenewPatronMembership) => CommonActions.RenewPatronMembership,
                 "e" when options.HasFlag(CommonActions.ExtendLoanedBook) => CommonActions.ExtendLoanedBook,
                 "r" when options.HasFlag(CommonActions.ReturnLoanedBook) => CommonActions.ReturnLoanedBook,
@@ -169,6 +219,10 @@ public class ConsoleApp
         if (options.HasFlag(CommonActions.SearchPatrons))
         {
             Console.WriteLine(" - \"s\" for new search");
+        }
+        if (options.HasFlag(CommonActions.SearchBooks))
+        {
+            Console.WriteLine(" - \"b\" to check for book availability");
         }
         if (options.HasFlag(CommonActions.Quit))
         {
